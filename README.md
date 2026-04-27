@@ -4,15 +4,8 @@ This repository is a research-style applied mathematics project on the 1D heat e
 
 > If a desired temperature profile is not physically reachable as a steady state, what is the best attainable equilibrium, and how should one drive the system toward it?
 
-The project answers that question by combining spectral analysis, modal projection, equilibrium geometry, Riccati-based optimization, and numerical simulation. The result is not just a controller, but a full computational workflow that starts from the PDE and ends with interpretable figures, diagnostics, and a written mathematical report.
+The project answers that question by combining spectral analysis, modal projection, equilibrium geometry, Riccati-based optimization, and numerical simulation.
 
-## Why this project stands out
-
-- It starts from an infinite-dimensional PDE, not a toy finite-dimensional state-space model.
-- It identifies a real structural obstruction: under Neumann boundary conditions, the zero mode creates a reachability constraint at steady state.
-- It replaces a naive "track the target directly" formulation with a mathematically consistent equilibrium projection.
-- It turns theory into computation through basis expansion, quadrature, matrix assembly, Riccati synthesis, and closed-loop simulation.
-- It is documented twice: as an executable notebook and as a formal report.
 
 ## Core mathematical idea
 
