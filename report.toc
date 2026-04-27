@@ -1,0 +1,26 @@
+\contentsline {section}{\numberline {1}PDE Setting and Modal Truncation}{3}{}%
+\contentsline {subsection}{\numberline {1.1}The 1D Heat Equation with Distributed Control}{3}{}%
+\contentsline {subsection}{\numberline {1.2}Eigenbasis Expansion}{3}{}%
+\contentsline {subsection}{\numberline {1.3}Modal Truncation}{3}{}%
+\contentsline {section}{\numberline {2}The Reachability Obstruction and Why Naïve LQR Fails}{4}{}%
+\contentsline {subsection}{\numberline {2.1}The Zero-Mode Equilibrium Constraint}{4}{}%
+\contentsline {subsection}{\numberline {2.2}Why Naïve Infinite-Horizon LQR Fails}{4}{}%
+\contentsline {subsection}{\numberline {2.3}The W-Norm Projection onto Reachable Equilibria}{5}{}%
+\contentsline {section}{\numberline {3}Shifted Infinite-Horizon LQR}{6}{}%
+\contentsline {subsection}{\numberline {3.1}Deviation Variables and Shifted Dynamics}{6}{}%
+\contentsline {subsection}{\numberline {3.2}Infinite-Horizon LQR Formulation}{6}{}%
+\contentsline {subsection}{\numberline {3.3}Solution via Continuous-Time Algebraic Riccati Equation}{7}{}%
+\contentsline {subsection}{\numberline {3.4}Well-Posedness: Stabilizability and Detectability}{7}{}%
+\contentsline {subsection}{\numberline {3.5}Stabilizability of the Neumann System}{7}{}%
+\contentsline {section}{\numberline {4}Numerical Validation and Results}{9}{}%
+\contentsline {subsection}{\numberline {4.1}Experimental Setup}{9}{}%
+\contentsline {subsubsection}{\numberline {4.1.1}Heater Configuration}{9}{}%
+\contentsline {subsubsection}{\numberline {4.1.2}Initial Condition and Target Profile}{9}{}%
+\contentsline {subsubsection}{\numberline {4.1.3}Reachable vs. Desired Target}{10}{}%
+\contentsline {subsection}{\numberline {4.2}Closed-Loop Simulation Results}{10}{}%
+\contentsline {subsubsection}{\numberline {4.2.1}Temperature Snapshots}{10}{}%
+\contentsline {subsubsection}{\numberline {4.2.2}Modal Error Decay}{10}{}%
+\contentsline {subsubsection}{\numberline {4.2.3}Absolute Control Inputs}{11}{}%
+\contentsline {subsubsection}{\numberline {4.2.4}Control Increments}{11}{}%
+\contentsline {subsubsection}{\numberline {4.2.5}Tracking Errors}{11}{}%
+\contentsline {subsubsection}{\numberline {4.2.6}Shifted Cumulative Cost}{12}{}%

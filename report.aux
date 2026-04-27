@@ -1,0 +1,70 @@
+\relax 
+\citation{bramanti}
+\citation{bensoussan}
+\citation{LQR-equilibrium-tracking}
+\@writefile{toc}{\contentsline {section}{\numberline {1}PDE Setting and Modal Truncation}{3}{}\protected@file@percent }
+\newlabel{sec:pde}{{1}{3}{}{section.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}The 1D Heat Equation with Distributed Control}{3}{}\protected@file@percent }
+\newlabel{eq:pde}{{1}{3}{}{equation.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Eigenbasis Expansion}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.3}Modal Truncation}{3}{}\protected@file@percent }
+\newlabel{eq:modal_ode}{{7}{3}{}{equation.7}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}The Reachability Obstruction and Why Naïve LQR Fails}{4}{}\protected@file@percent }
+\newlabel{sec:obstruction}{{2}{4}{}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}The Zero-Mode Equilibrium Constraint}{4}{}\protected@file@percent }
+\newlabel{def:reachable_set}{{2.1}{4}{}{theorem.2.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Why Naïve Infinite-Horizon LQR Fails}{4}{}\protected@file@percent }
+\newlabel{subsec:lqr_failure}{{2.2}{4}{}{subsection.2.2}{}}
+\newlabel{eq:naive_lqr}{{12}{4}{}{equation.12}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}The W-Norm Projection onto Reachable Equilibria}{5}{}\protected@file@percent }
+\newlabel{subsec:projection}{{2.3}{5}{}{subsection.2.3}{}}
+\newlabel{eq:projection_problem}{{15}{5}{}{equation.15}{}}
+\newlabel{prop:projection_solution}{{2.2}{5}{}{theorem.2.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Shifted Infinite-Horizon LQR}{6}{}\protected@file@percent }
+\newlabel{sec:shifted_lqr}{{3}{6}{}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Deviation Variables and Shifted Dynamics}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Infinite-Horizon LQR Formulation}{6}{}\protected@file@percent }
+\newlabel{eq:shifted_lqr}{{23}{6}{}{equation.23}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Solution via Continuous-Time Algebraic Riccati Equation}{7}{}\protected@file@percent }
+\newlabel{eq:care}{{24}{7}{}{equation.24}{}}
+\newlabel{eq:feedback_law}{{26}{7}{}{equation.26}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Well-Posedness: Stabilizability and Detectability}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}Stabilizability of the Neumann System}{7}{}\protected@file@percent }
+\newlabel{subsec:stabilizability}{{3.5}{7}{}{subsection.3.5}{}}
+\newlabel{prop:stabilizability}{{3.2}{7}{}{theorem.3.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Numerical Validation and Results}{9}{}\protected@file@percent }
+\newlabel{sec:results}{{4}{9}{}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Experimental Setup}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.1.1}Heater Configuration}{9}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Spatial profiles of the 9 Gaussian heater sources $\phi _i(x)$.}}{9}{}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:control_shapes}{{1}{9}{}{figure.1}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.1.2}Initial Condition and Target Profile}{9}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Initial condition $T_0(x) = 0$ and desired target profile $r(x)$ (Gaussian bump centered at $x = 0.7$).}}{10}{}\protected@file@percent }
+\newlabel{fig:target_and_initial}{{2}{10}{}{figure.2}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.1.3}Reachable vs. Desired Target}{10}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Desired target $r(x)$ (blue) vs. reachable equilibrium $r_*(x) = \DOTSB \sum@ \slimits@ _k (x_*)_k e_k(x)$ (orange). The small gap is the $W$-orthogonal projection of $r$ onto the reachable set.}}{10}{}\protected@file@percent }
+\newlabel{fig:reference_comparison}{{3}{10}{}{figure.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Closed-Loop Simulation Results}{10}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.2.1}Temperature Snapshots}{10}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.2.2}Modal Error Decay}{10}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Temperature profiles $T(x,t_n)$ at snapshots $t_n = 0, 0.025, 0.05, 0.1, 0.2, 1.0, 2.0$ seconds, overlaid with the reachable equilibrium target $r_*(x)$ (dashed line).}}{11}{}\protected@file@percent }
+\newlabel{fig:temperature_snapshots}{{4}{11}{}{figure.4}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.2.3}Absolute Control Inputs}{11}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.2.4}Control Increments}{11}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.2.5}Tracking Errors}{11}{}\protected@file@percent }
+\bibcite{bramanti}{1}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Shifted modal error coordinates $z_k(t) = x_k(t) - (x_*)_k$, $k = 0, 1, \ldots  , 5$. All modes decay exponentially to zero.}}{12}{}\protected@file@percent }
+\newlabel{fig:modal_coefficients}{{5}{12}{}{figure.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Absolute heater signals $u_i(t)$, $i = 1, \ldots  , 9$, converging to the equilibrium values $u_*$.}}{12}{}\protected@file@percent }
+\newlabel{fig:control_inputs}{{6}{12}{}{figure.6}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.2.6}Shifted Cumulative Cost}{12}{}\protected@file@percent }
+\bibcite{bensoussan}{2}
+\bibcite{LQR-equilibrium-tracking}{3}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Control deviations $v_i(t) = u_i(t) - (u_*)_i$, the incremental feedback term computed by the LQR law $v = -Kz$.}}{13}{}\protected@file@percent }
+\newlabel{fig:control_increments}{{7}{13}{}{figure.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Physical tracking errors: to the desired target $r(x)$ (converges to the irreducible floor) and to the reachable equilibrium $r_*(x)$ (converges to zero).}}{13}{}\protected@file@percent }
+\newlabel{fig:tracking_error_pair}{{8}{13}{}{figure.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Cumulative shifted cost $\DOTSI \intop \ilimits@ _0^t (z(\tau )^\top W z(\tau ) + v(\tau )^\top Q v(\tau ))\,d\tau $, saturating at the finite value $J \approx 0.0094$.}}{14}{}\protected@file@percent }
+\newlabel{fig:cumulative_cost}{{9}{14}{}{figure.9}{}}
+\gdef \@abspage@last{14}

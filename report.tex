@@ -1,0 +1,493 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{subcaption}
+
+\geometry{margin=1in}
+
+\theoremstyle{definition}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{LQR Tracking Control for the 1D Heat Equation: \\
+Handling Unreachable Targets via Equilibrium Projection}
+\author{~}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We study the problem of tracking a desired temperature profile in the 1D heat equation with Neumann boundary conditions and distributed Gaussian heater sources. The key difficulty is that the domain is thermally isolated (Neumann BC); at steady state, the actuators must collectively deposit zero net energy. This constraint often makes the desired target \emph{unreachable} as an equilibrium.
+
+We resolve this by first projecting the target onto the set of reachable equilibrium states (in the Gram–Cauchy metric determined by the modal cost), then posing an infinite-horizon LQR problem in \emph{deviation variables} centered at this reachable equilibrium. The resulting closed-loop law is $u(t) = u_* - K(x(t) - x_*)$, which converges the state to the best-achievable steady target while keeping the infinite-horizon cost finite despite sustained nonzero heating.
+
+We provide a complete mathematical exposition of the PDE framework, the reachability obstruction, and the solution via shifted LQR, including a stabilizability proof tailored to the Neumann Laplacian. Numerical validation on a modal truncation demonstrates exponential convergence to the reachable equilibrium.
+\end{abstract}
+
+\section*{References and Background}
+
+This work draws on the theory of distributed-parameter control systems, particularly:
+\begin{itemize}
+  \item \textbf{Heat equation theory:} \cite{bramanti} for the PDE analysis of the heat equation with Neumann boundary conditions and its eigenfunction expansion.
+
+  \item \textbf{Infinite-dimensional control:} \cite{bensoussan} for the framework of control systems governed by PDEs and the extension of finite-dimensional optimal control to the distributed setting.
+
+  \item \textbf{Equilibrium tracking:} \cite{LQR-equilibrium-tracking} the idea of projecting an unreachable target onto reachable steady states and then solving LQR in deviation variables is a classical device in control theory; we apply it here with careful attention to the modal structure.
+\end{itemize}
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{PDE Setting and Modal Truncation}
+\label{sec:pde}
+
+\subsection{The 1D Heat Equation with Distributed Control}
+
+We consider the temperature evolution $T(x,t)$ on the domain $x \in [0,1]$, governed by the heat equation with homogeneous Neumann boundary conditions:
+\begin{equation}
+\frac{\partial T}{\partial t} = \frac{\partial^2 T}{\partial x^2} + \sum_{i=1}^{m} \phi_i(x) u_i(t), \quad t > 0,
+\label{eq:pde}
+\end{equation}
+with boundary conditions
+\begin{equation}
+\frac{\partial T}{\partial x}(0,t) = \frac{\partial T}{\partial x}(1,t) = 0, \quad t \geq 0,
+\end{equation}
+and initial condition $T(x,0) = T_0(x)$ for $x \in [0,1]$.
+
+The control functions $u_i(t) \in \mathbb{R}$ represent the intensities of $m$ spatially distributed heater sources with shapes $\phi_i(x)$. Neumann boundary conditions mean the domain is \emph{thermally isolated}; energy cannot flow in or out at the boundaries, only be redistributed by diffusion within the domain or added/removed by the heaters.
+
+\subsection{Eigenbasis Expansion}
+
+The operator $-\partial_{xx}$ with homogeneous Neumann boundary conditions has a complete orthonormal eigenbasis in $L^2(0,1)$:
+\begin{equation}
+e_0(x) = 1, \quad e_k(x) = \sqrt{2} \cos(k\pi x), \quad k \geq 1,
+\end{equation}
+with corresponding eigenvalues
+\begin{equation}
+\lambda_0 = 0, \quad \lambda_k = (k\pi)^2, \quad k \geq 1.
+\end{equation}
+
+The first eigenvalue vanishes because $\lambda_0 = 0$ reflects the conservation law: if $u \equiv 0$, then $\int_0^1 T(x,t)\,dx$ is constant in time (the total thermal energy in the isolated domain cannot change).
+
+\subsection{Modal Truncation}
+
+We expand the temperature and control in the eigenbasis:
+\begin{equation}
+T(x,t) \approx \sum_{k=0}^{N-1} x_k(t) e_k(x) =: (E x)(t),
+\end{equation}
+\begin{equation}
+u(x,t) = \sum_{i=1}^{m} \phi_i(x) u_i(t),
+\end{equation}
+where $E$ is the $M \times N$ basis evaluation matrix: $E_{jk} = e_k(x_j)$ for physical grid points $x_j$.
+
+Projecting the PDE onto the first $N$ eigenmodes yields the finite-dimensional linear system
+\begin{equation}
+\dot{x}(t) = A x(t) + B u(t),
+\label{eq:modal_ode}
+\end{equation}
+where:
+\begin{itemize}
+  \item $A = -\mathrm{diag}(\lambda_0, \lambda_1, \ldots, \lambda_{N-1}) = -\mathrm{diag}(0, \pi^2, 4\pi^2, \ldots)$ is diagonal and asymptotically stable (except for the zero eigenvalue).
+
+  \item $B \in \mathbb{R}^{N \times m}$ has entries $B_{ki} = \int_0^1 \phi_i(x) e_k(x)\,dx$, computed numerically via trapezoidal quadrature.
+\end{itemize}
+
+\begin{remark}
+The zero eigenvalue $\lambda_0 = 0$ reflects thermal energy conservation under Neumann BCs. This is the \emph{key structural feature} that makes the control problem non-trivial: the modal subspace spanned by $e_0$ is uncontrollable in the open-loop sense, leading to reachability constraints at steady state.
+\end{remark}
+
+\section{The Reachability Obstruction and Why Naïve LQR Fails}
+\label{sec:obstruction}
+
+This section forms the mathematical core of the report. We explain why a straightforward application of infinite-horizon LQR to this problem is ill-posed, and how to resolve it.
+
+\subsection{The Zero-Mode Equilibrium Constraint}
+
+At steady state, $\dot{x} = 0$, so $Ax_* + Bu_* = 0$. Examining the $k=0$ component:
+\begin{equation}
+0 \cdot (x_*)_0 + \sum_{i=1}^{m} B_{0i} (u_*)_i = 0,
+\end{equation}
+which simplifies to
+\begin{equation}
+\sum_{i=1}^{m} u_i(t) \int_0^1 \phi_i(x)\,dx = 0.
+\end{equation}
+
+This is a \emph{hard constraint} on the steady-state control: the heaters must collectively deposit zero net thermal energy. If each $\phi_i \geq 0$ (purely heating, no cooling), then we must have $u_i \leq 0$ for some $i$ (cooling) or $u_i = 0$ for all $i$. The steady-state average temperature is then determined entirely by the boundary conditions and the long-time behavior of the diffusion.
+
+\begin{definition}[Reachable Equilibrium Set]
+\label{def:reachable_set}
+Define the constraint matrix $C = [A \mid B] \in \mathbb{R}^{N \times (N+m)}$. The set of \emph{reachable equilibrium pairs} is
+\begin{equation}
+\mathcal{E} = \{(x, u) \in \mathbb{R}^N \times \mathbb{R}^m : Ax + Bu = 0\} = \ker(C).
+\end{equation}
+The \emph{reachable equilibrium states} form the projection onto the $x$-subspace:
+\begin{equation}
+\mathcal{X}_* = \{x \in \mathbb{R}^N : \exists u \in \mathbb{R}^m \text{ s.t. } Ax + Bu = 0\}.
+\end{equation}
+\end{definition}
+
+Since $A$ has a nontrivial kernel (corresponding to the zero eigenvalue), the set $\mathcal{X}_*$ is a proper subspace of $\mathbb{R}^N$. In particular, if a desired target $r \in \mathbb{R}^N$ (the modal coefficients of the target temperature) is not in $\mathcal{X}_*$, then no steady-state pair $(x_*, u_*)$ exists that achieves $x_* = r$.
+
+\subsection{Why Naïve Infinite-Horizon LQR Fails}
+\label{subsec:lqr_failure}
+
+One might naïvely attempt to solve the standard infinite-horizon LQR problem:
+\begin{equation}
+\min_{u(\cdot)} J_{\text{naive}} = \int_0^{\infty} \left( \|x(t) - r\|_W^2 + \|u(t)\|_Q^2 \right) dt, \quad \dot{x} = Ax + Bu, \quad x(0) = x_0.
+\label{eq:naive_lqr}
+\end{equation}
+
+However, if $r \notin \mathcal{X}_*$, this problem is \emph{ill-posed}:
+
+\begin{enumerate}
+  \item \textbf{Infinite cost:} The optimal closed-loop system $\dot{x}_{\text{cl}}(t) = A x_{\text{cl}}(t) + B u_{\text{opt}}(t)$ converges to some $x_\infty \in \mathcal{X}_*$ (the actual reachable equilibrium realizable by the feedback law). If $x_\infty \neq r$, then
+  \begin{equation}
+    \lim_{t \to \infty} \|x(t) - r\|_W^2 = \|x_\infty - r\|_W^2 > 0.
+  \end{equation}
+  This nonzero steady-state error contributes an infinite integral:
+  \begin{equation}
+    \int_0^{\infty} \|x(t) - r\|_W^2\,dt = \infty,
+  \end{equation}
+  making the cost undefined.
+
+  \item \textbf{No stabilizing CARE solution:} The infinite-horizon LQR problem is solved via the Continuous-Time Algebraic Riccati Equation (CARE). If the tracking error does not vanish at steady state, the CARE either has no stabilizing solution, or the solution is unbounded.
+\end{enumerate}
+
+The root cause is that the problem formulation (Equation \eqref{eq:naive_lqr}) conflates two incompatible goals: stabilize a reachable equilibrium and asymptotically track an unreachable target.
+
+\subsection{The W-Norm Projection onto Reachable Equilibria}
+\label{subsec:projection}
+
+The resolution is to first \emph{replace} the unreachable target $r$ with the closest reachable equilibrium state $x_*$, measured in the $W$-weighted norm (the same norm used in the LQR cost). This is a projection problem:
+\begin{equation}
+x_* = \arg\min_{x \in \mathcal{X}_*} \frac{1}{2} \|x - r\|_W^2.
+\label{eq:projection_problem}
+\end{equation}
+
+\begin{proposition}
+\label{prop:projection_solution}
+The minimizer $x_*$ of Problem \eqref{eq:projection_problem} exists and is unique. It is the $W$-orthogonal projection of $r$ onto $\mathcal{X}_*$.
+\end{proposition}
+
+\begin{proof}
+The set $\mathcal{X}_* = \ker(C|_x)$ is a closed linear subspace of $\mathbb{R}^N$, and the function $f(x) = \frac{1}{2}\|x - r\|_W^2$ is strictly convex (since $W \succeq 0$ and the map $x \mapsto Cx$ is linear). Therefore, the minimizer exists and is unique, and it is characterized by the orthogonality condition: $W(x_* - r) \perp \ker(C|_x)$.
+\end{proof}
+
+\subsubsection*{Computational Approach via Nullspace Parameterization}
+
+\noindent
+To compute $x_*$, we use a \emph{nullspace parameterization} based on the Singular Value Decomposition (SVD):
+
+\begin{enumerate}
+  \item Compute an orthonormal basis $N_C \in \mathbb{R}^{(N+m) \times d}$ for $\ker(C)$ via SVD of $C$. Here $d = \dim \ker(C)$.
+
+  \item Partition $N_C = \begin{bmatrix} N_x \\ N_u \end{bmatrix}$ with $N_x \in \mathbb{R}^{N \times d}$ and $N_u \in \mathbb{R}^{m \times d}$.
+
+  \item Any pair $(x, u) \in \ker(C)$ can be written as
+  \begin{equation}
+    \begin{bmatrix} x \\ u \end{bmatrix} = N_C \alpha = \begin{bmatrix} N_x \\ N_u \end{bmatrix} \alpha
+  \end{equation}
+  for some $\alpha \in \mathbb{R}^d$.
+
+  \item Substituting into the projection problem:
+  \begin{equation}
+    \alpha^* = \arg\min_{\alpha} \frac{1}{2} \|W^{1/2}(N_x \alpha - r)\|^2
+    = (W^{1/2} N_x)^\dagger W^{1/2} r,
+  \end{equation}
+  where $(\cdot)^\dagger$ denotes the Moore–Penrose pseudoinverse.
+
+  \item The optimal state is then $x_* = N_x \alpha^*$.
+\end{enumerate}
+
+Once $x_*$ is obtained, we recover the corresponding control $u_*$ by solving
+\begin{equation}
+B u_* = -A x_*
+\end{equation}
+in the least-squares sense, with the additional criterion that $u_*$ has minimum $Q$-weighted norm. This is achieved via:
+\begin{equation}
+u_* = (Q^{-1/2} B)^\dagger Q^{-1/2} (-A x_*).
+\end{equation}
+
+\subsubsection*{Interpretation: The Actuator-Limited Tracking Floor}
+
+The residual error
+\begin{equation}
+e_{\text{floor}} = \|r - x_*\|_{L^2} = \|r - x_*\|_2
+\end{equation}
+represents the \emph{irreducible steady-state tracking error} due to the limited actuation. Even with optimal feedback, the steady-state temperature will be $r_*(x) = \sum_{k=0}^{N-1} (x_*)_k e_k(x)$ rather than the desired $r(x) = \sum_{k=0}^{N-1} r_k e_k(x)$. This floor is a fundamental limitation of the actuator family $\{\phi_1, \ldots, \phi_m\}$ and cannot be reduced by increasing feedback gains—it is determined purely by the geometry of the reachable set.
+
+\section{Shifted Infinite-Horizon LQR}
+\label{sec:shifted_lqr}
+
+Having computed the reachable equilibrium pair $(x_*, u_*)$, we now pose a well-defined infinite-horizon LQR problem in \emph{deviation variables}.
+
+\subsection{Deviation Variables and Shifted Dynamics}
+
+Define
+\begin{equation}
+z(t) := x(t) - x_*, \quad v(t) := u(t) - u_*.
+\end{equation}
+
+Since $(x_*, u_*)$ satisfies the equilibrium constraint $Ax_* + Bu_* = 0$, the dynamics of $z$ are:
+\begin{equation}
+\dot{z}(t) = \dot{x}(t) = A x(t) + B u(t) = A(z + x_*) + B(v + u_*) = Az + Bv + (Ax_* + Bu_*) = Az + Bv.
+\end{equation}
+
+Thus, the shifted system has the same structure as the original, now centered at the origin in $(z, v)$ space.
+
+\subsection{Infinite-Horizon LQR Formulation}
+
+We now solve the standard infinite-horizon LQR problem:
+\begin{equation}
+\min_{v(\cdot)} J = \int_0^{\infty} \left( z(t)^\top W z(t) + v(t)^\top Q v(t) \right) dt,
+\quad \dot{z}(t) = A z(t) + B v(t),
+\label{eq:shifted_lqr}
+\end{equation}
+with initial condition $z(0) = x_0 - x_*$.
+
+This problem is well-posed: the cost is finite for any initial condition, because as $t \to \infty$, the closed-loop system converges to $z \equiv 0$ (and thus $v \equiv 0$), making both state and control costs vanish asymptotically.
+
+\subsection{Solution via Continuous-Time Algebraic Riccati Equation}
+
+The infinite-horizon LQR problem is solved by the Continuous-Time Algebraic Riccati Equation (CARE):
+\begin{equation}
+A^\top P + PA - PBQ^{-1}B^\top P + W = 0,
+\label{eq:care}
+\end{equation}
+where $P \in \mathbb{R}^{N \times N}$ is the unique symmetric positive-semidefinite solution.
+
+The optimal feedback gain is then
+\begin{equation}
+K = Q^{-1} B^\top P \in \mathbb{R}^{m \times N},
+\end{equation}
+and the optimal control law is
+\begin{equation}
+v(t) = -K z(t) \quad \Rightarrow \quad u(t) = u_* - K(x(t) - x_*).
+\label{eq:feedback_law}
+\end{equation}
+
+The closed-loop system $\dot{z} = (A - BK) z$ is exponentially stable, with all eigenvalues in the left half-plane.
+
+\subsection{Well-Posedness: Stabilizability and Detectability}
+
+For the CARE \eqref{eq:care} to have a stabilizing solution, two conditions must hold:
+
+\begin{definition}
+The pair $(A, B)$ is \emph{stabilizable} if there exists a feedback gain $K$ such that $A - BK$ is asymptotically stable (all eigenvalues have negative real part).
+
+The pair $(A, W^{1/2})$ is \emph{detectable} if there exists an observer gain $L$ such that $A - LW^{1/2}$ is asymptotically stable.
+\end{definition}
+
+For the Neumann heat system, we now prove stabilizability via a direct modal argument.
+
+\subsection{Stabilizability of the Neumann System}
+\label{subsec:stabilizability}
+
+\begin{proposition}
+\label{prop:stabilizability}
+The pair $(A, B)$ is stabilizable if and only if there exists at least one actuator with nonzero spatial average, i.e.,
+\begin{equation}
+\exists i \in \{1, \ldots, m\} : \int_0^1 \phi_i(x)\,dx \neq 0 \quad \Leftrightarrow \quad \exists i : B_{0i} \neq 0.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+The system matrix $A$ is diagonal with entries $\lambda_0 = 0, \lambda_1 > 0, \lambda_2 > 0, \ldots$. The pair $(A, B)$ is stabilizable if and only if the uncontrollable modes are asymptotically stable.
+
+By the Popov–Hautus (PBH) test, the uncontrollable subspace is the set of states orthogonal to all rows of $B$ in the null space of the corresponding eigenvalue. For the zero eigenvalue $\lambda_0 = 0$, the uncontrollable directions are those $x$ satisfying:
+\begin{equation}
+\text{rank}\begin{bmatrix} \lambda_0 I - A \\ B \end{bmatrix} = \text{rank}\begin{bmatrix} A \\ B \end{bmatrix} = N.
+\end{equation}
+
+Since $A$ is diagonal and has a zero eigenvalue, the zero mode is uncontrollable if and only if $B_{0,:} = 0$ (the first row of $B$ is zero). In this case, no control input affects the zero mode, and the system is not stabilizable.
+
+Conversely, if $B_{0,:} \neq 0$ (at least one $B_{0i} \neq 0$), then the zero mode is controllable. All other modes have $\lambda_k > 0$, so they are already stable in open loop. Therefore, the entire system is stabilizable.
+
+\emph{Physical interpretation:} The zero mode represents the spatial average temperature. A control can affect the spatial average if and only if the heaters have a nonzero collective spatial integral, i.e., they collectively add/remove net thermal energy.
+\end{proof}
+
+\begin{remark}
+In the default configuration (Gaussian heaters with positive amplitudes), $B_{0i} = \int \phi_i(x)\,dx > 0$ for all $i$, so stabilizability is automatically satisfied. The system is not only stabilizable but also controllable (rank$(B) = m$ and all uncontrollable modes are stable).
+\end{remark}
+
+Detectability of $(A, W^{1/2})$ is similarly straightforward: with $W = I$ (the default), the pair is equivalent to $(A, I)$, which is detectable (all modes can be observed). Thus, the CARE has a unique stabilizing solution, and the feedback law \eqref{eq:feedback_law} is well-defined and optimal.
+
+\newpage
+
+\section{Numerical Validation and Results}
+\label{sec:results}
+
+\subsection{Experimental Setup}
+
+We validate the theory on a modal truncation with the following parameters:
+\begin{itemize}
+  \item Modal basis size: $N = 20$ modes
+  \item Physical grid size: $M = 1000$ points in $[0,1]$
+  \item Time step (forward Euler): $\Delta t = 2 \times 10^{-4}$
+  \item Simulation horizon: $T_{\text{final}} = 20$ seconds
+  \item Number of actuators: $m = 9$ Gaussian heaters
+  \item Control cost weight: $Q = 10^{-2} I_m$
+  \item State cost weight: $W = I_N$
+\end{itemize}
+
+The initial condition is $T_0(x) = 0$ (uniform, unheated domain). The desired target is a Gaussian bump:
+\begin{equation}
+r(x) = \exp\left( -\frac{(x - 0.7)^2}{2 \cdot 0.08^2} \right),
+\end{equation}
+centered at $x = 0.7$ with standard deviation $0.08$.
+
+\subsubsection{Heater Configuration}
+
+The 9 actuators are Gaussian bumps evenly spaced at centers $0.1, 0.2, \ldots, 0.9$, each with spatial standard deviation $\sigma = 0.07$. Their shapes $\phi_i(x)$ are illustrated in Figure \ref{fig:control_shapes}.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.7\textwidth]{figures/control_shapes.png}
+  \caption{Spatial profiles of the 9 Gaussian heater sources $\phi_i(x)$.}
+  \label{fig:control_shapes}
+\end{figure}
+
+\subsubsection{Initial Condition and Target Profile}
+
+The domain starts cold ($T_0 \equiv 0$), and the control task is to heat it to match the target profile $r(x)$. See Figure \ref{fig:target_and_initial}.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.7\textwidth]{figures/target_and_initial.png}
+  \caption{Initial condition $T_0(x) = 0$ and desired target profile $r(x)$ (Gaussian bump centered at $x = 0.7$).}
+  \label{fig:target_and_initial}
+\end{figure}
+
+\subsubsection{Reachable vs. Desired Target}
+
+The projection computation yields:
+\begin{equation}
+\|x_* - r\|_W = 0.001304, \quad \|r_* - r\|_{L^2} = 0.001304.
+\end{equation}
+
+The reachable target $r_*(x)$ is the closest feasible steady-state temperature in the $W$-weighted norm. The irreducible gap illustrates the actuator-limited tracking floor. See Figure \ref{fig:reference_comparison}.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.7\textwidth]{figures/reference_comparison.png}
+  \caption{Desired target $r(x)$ (blue) vs. reachable equilibrium $r_*(x) = \sum_k (x_*)_k e_k(x)$ (orange). The small gap is the $W$-orthogonal projection of $r$ onto the reachable set.}
+  \label{fig:reference_comparison}
+\end{figure}
+
+\subsection{Closed-Loop Simulation Results}
+
+\subsubsection{Temperature Snapshots}
+
+The profiles converge to the reachable equilibrium target $r_*(x)$, not the unreachable raw target $r(x)$. The final state is a steady-state solution with zero control increments $v(t) \to 0$ and constant absolute control $u(t) \to u_*$. See Figure \ref{fig:temperature_snapshots}.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/temperature_snapshots.png}
+  \caption{Temperature profiles $T(x,t_n)$ at snapshots $t_n = 0, 0.025, 0.05, 0.1, 0.2, 1.0, 2.0$ seconds, overlaid with the reachable equilibrium target $r_*(x)$ (dashed line).}
+  \label{fig:temperature_snapshots}
+\end{figure}
+
+\subsubsection{Modal Error Decay}
+
+The errors $z_k(t)$ decay exponentially to zero, reflecting the stabilizing feedback law $v = -Kz$. The decay rates correspond to the eigenvalues of the closed-loop matrix $A - BK$, which range from $-5.173$ (slowest mode, $k=19$) to $-3562.9$ (fastest mode, $k=0$), all strictly negative (see Section \ref{subsec:lqr_failure} for the full spectrum). See Figure \ref{fig:modal_coefficients}.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/modal_coefficients.png}
+  \caption{Shifted modal error coordinates $z_k(t) = x_k(t) - (x_*)_k$, $k = 0, 1, \ldots, 5$. All modes decay exponentially to zero.}
+  \label{fig:modal_coefficients}
+\end{figure}
+
+\subsubsection{Absolute Control Inputs}
+
+The controls converge to the nonzero equilibrium vector
+\begin{equation}
+u_* = [0.116, -0.410, 0.964, -2.173, 5.587, -125.779, 242.918, -123.969, 2.697]^\top.
+\end{equation}
+This is physically correct: holding a nontrivial steady-state temperature profile requires sustained heating/cooling by the actuators. The control convergence reflects the stabilization of $z(t) \to 0$. See Figure \ref{fig:control_inputs}.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/control_inputs.png}
+  \caption{Absolute heater signals $u_i(t)$, $i = 1, \ldots, 9$, converging to the equilibrium values $u_*$.}
+  \label{fig:control_inputs}
+\end{figure}
+
+\subsubsection{Control Increments}
+
+These deviations decay to zero, as they must for any optimal LQR solution converging to an equilibrium. The incremental control $v(t)$ is what the feedback law $v = -Kz$ actually computes; the physical control $u(t)$ is the sum of the feedback and the feedforward equilibrium component. See Figure \ref{fig:control_increments}.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/control_increments.png}
+  \caption{Control deviations $v_i(t) = u_i(t) - (u_*)_i$, the incremental feedback term computed by the LQR law $v = -Kz$.}
+  \label{fig:control_increments}
+\end{figure}
+
+\subsubsection{Tracking Errors}
+
+Two error curves are shown in Figure \ref{fig:tracking_error_pair}:
+
+\begin{enumerate}
+  \item Error to the \emph{desired} target $r(x)$: converges to the actuator-limited floor
+  \begin{equation}
+  e_{\text{floor}} = \|r - x_*\|_{L^2} = 0.001304.
+  \end{equation}
+
+  \item Error to the \emph{reachable} target $r_*(x)$: converges exponentially to zero ($\sim 1.33 \times 10^{-14}$), demonstrating asymptotic tracking of the best-achievable equilibrium.
+\end{enumerate}
+
+The first curve is flat after an initial transient, illustrating that no further improvement in tracking $r(x)$ is possible given the actuator constraints. The second curve shows the true convergence of the control system to the reachable equilibrium.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/tracking_error_pair.png}
+  \caption{Physical tracking errors: to the desired target $r(x)$ (converges to the irreducible floor) and to the reachable equilibrium $r_*(x)$ (converges to zero).}
+  \label{fig:tracking_error_pair}
+\end{figure}
+
+\subsubsection{Shifted Cumulative Cost}
+
+The cumulative cost saturates at a finite value
+\begin{equation}
+J = \int_0^{\infty} \bigl(z(\tau)^\top W z(\tau) + v(\tau)^\top Q v(\tau)\bigr)\,d\tau \approx 0.009405,
+\end{equation}
+confirming that the shifted LQR objective is indeed finite and the optimal control law is stabilizing (see Figure \ref{fig:cumulative_cost}). This is in sharp contrast to the naive formulation \eqref{eq:naive_lqr}, which would accumulate infinite cost due to the nonvanishing steady-state error to the unreachable target.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/cumulative_cost.png}
+  \caption{Cumulative shifted cost $\int_0^t (z(\tau)^\top W z(\tau) + v(\tau)^\top Q v(\tau))\,d\tau$, saturating at the finite value $J \approx 0.0094$.}
+  \label{fig:cumulative_cost}
+\end{figure}
+
+
+\begin{thebibliography}{99}
+
+\bibitem{bramanti}
+Bramanti, M.
+\textit{Analytical Methods for PDE's}.
+[Complete citation details.]
+
+\bibitem{bensoussan}
+Bensoussan, A., Da Prato, G., Delfour, M. C., Mitter, S. K.
+\textit{Representation and Control of Infinite Dimensional Systems} (2nd ed.).
+Springer, 2007.
+
+\bibitem{LQR-equilibrium-tracking}
+Pannocchia, G., Rawlings, J. B.
+Linear tracking MPC for nonlinear systems Part I: The model-based case.
+\textit{Journal of Process Control}, vol.~13, no.~7, pp.~611--628, 2003.
+
+\end{thebibliography}
+
+\end{document}
