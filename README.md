@@ -130,16 +130,7 @@ The figures below summarize the two most important messages: the state converges
 
 ![Tracking errors](figures/tracking_error_pair.png)
 
-## Technical profile
 
-From a hiring perspective, this repository demonstrates:
-
-- mathematical modeling from PDEs to tractable computational systems
-- spectral methods and basis-based discretization
-- numerical linear algebra and Riccati-based optimization
-- careful treatment of ill-posed formulations
-- scientific Python implementation in a modular codebase
-- technical communication through both notebook and formal report
 
 ## Running the project
 
